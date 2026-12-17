@@ -1,4 +1,4 @@
-const { readFileSync, writeFileSync, readdirSync } = require('node:fs');
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 
 const inputDir = process.env.MAKEFUN_INPUT_DIR || '/input';
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
@@ -9,12 +9,12 @@ const buf = readFileSync(inputDir + '/' + inName);
 
 const n = buf.length;
 
-// UPPER for the head scan
+// UPPER table for the head scan
 const UPPER = new Uint8Array(256);
 for (let i = 0; i < 256; i++) UPPER[i] = i;
 for (let i = 97; i <= 122; i++) UPPER[i] = i - 32;
 
-// packed tail table keyed by raw byte: (mul | add<<8 | kd<<16); 0 = invalid, -1 = space
+// packed tail table, keyed by raw byte: (mul | add<<8 | kd<<16); 0 = invalid, -1 = space
 const T = new Int32Array(256);
 T[32] = -1;
 for (let i = 48; i <= 57; i++) T[i] = 10 | ((i - 48) << 8) | (1 << 16);
@@ -34,12 +34,6 @@ const XX_LINE = Buffer.from('XX INVALID\n');
 let out = Buffer.allocUnsafe(1 << 20);
 let off = 0;
 
-function grow() {
-  const g = Buffer.allocUnsafe(out.length * 2);
-  out.copy(g, 0, 0, off);
-  out = g;
-}
-
 let pos = 0;
 while (pos < n) {
   let end = buf.indexOf(10, pos);
@@ -50,7 +44,11 @@ while (pos < n) {
   while (b === 32 && j < end) b = UPPER[buf[j++]];
   const c0 = b;
   if (b === 32 || b < 65 || b > 90) {
-    if (off + 12 > out.length) grow();
+    if (off + 12 > out.length) {
+      const g = Buffer.allocUnsafe(out.length * 2);
+      out.copy(g, 0, 0, off);
+      out = g;
+    }
     out.set(XX_LINE, off);
     off += 11;
     pos = end + 1;
@@ -60,7 +58,11 @@ while (pos < n) {
   while (b === 32 && j < end) b = UPPER[buf[j++]];
   const c1 = b;
   if (b === 32 || b < 65 || b > 90) {
-    if (off + 12 > out.length) grow();
+    if (off + 12 > out.length) {
+      const g = Buffer.allocUnsafe(out.length * 2);
+      out.copy(g, 0, 0, off);
+      out = g;
+    }
     out.set(XX_LINE, off);
     off += 11;
     pos = end + 1;
@@ -69,7 +71,11 @@ while (pos < n) {
   b = 32;
   while (b === 32 && j < end) b = UPPER[buf[j++]];
   if (b < 48 || b > 57) {
-    if (off + 12 > out.length) grow();
+    if (off + 12 > out.length) {
+      const g = Buffer.allocUnsafe(out.length * 2);
+      out.copy(g, 0, 0, off);
+      out = g;
+    }
     out[off] = c0;
     out[off + 1] = c1;
     out.set(SUF_INVALID, off + 2);
@@ -81,7 +87,11 @@ while (pos < n) {
   b = 32;
   while (b === 32 && j < end) b = UPPER[buf[j++]];
   if (b < 48 || b > 57) {
-    if (off + 12 > out.length) grow();
+    if (off + 12 > out.length) {
+      const g = Buffer.allocUnsafe(out.length * 2);
+      out.copy(g, 0, 0, off);
+      out = g;
+    }
     out[off] = c0;
     out[off + 1] = c1;
     out.set(SUF_INVALID, off + 2);
@@ -113,7 +123,11 @@ while (pos < n) {
     }
   }
 
-  if (off + 12 > out.length) grow();
+  if (off + 12 > out.length) {
+    const g = Buffer.allocUnsafe(out.length * 2);
+    out.copy(g, 0, 0, off);
+    out = g;
+  }
   if (bad || count < 15 || count > 34) {
     out[off] = c0;
     out[off + 1] = c1;
