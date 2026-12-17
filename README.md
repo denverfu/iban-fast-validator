@@ -1,36 +1,32 @@
-# Bulk IBAN checksum validator
+# Bulk IBAN Checksum Validator
 
-`main.ts` validates one IBAN per line of input and writes one answer per line.
+A Node.js 22+ command-line program (`main.ts`) that validates IBAN checksums in bulk using only the Node.js standard library.
 
-For each input line it removes every space (U+0020), upper-cases `a-z` only, and:
+## Usage
 
-- answers `XX INVALID` when the first two remaining characters are not both ASCII letters;
-- answers `CC INVALID` when the line is shorter than 15 or longer than 34
-  characters, does not match `^[A-Z]{2}\d{2}[A-Z0-9]+$`, or fails the checksum;
-- otherwise answers `CC VALID` when the number formed by moving the first four
-  characters to the end and replacing `A-Z` with `10-35` is `1 mod 97`, else
-  `CC INVALID`.
+```sh
+MAKEFUN_INPUT_DIR=/path/to/input MAKEFUN_OUTPUT_DIR=/path/to/output node main.ts
+```
 
-## Run
+`MAKEFUN_INPUT_DIR` and `MAKEFUN_OUTPUT_DIR` default to `/input` and `/output`. The program reads the single `<id>.in` file in the input directory and writes `<id>.out` to the output directory, one answer line per input line:
 
-The program is graded as `node main.ts`. Each run reads the single `<id>.in`
-file from `MAKEFUN_INPUT_DIR` (falling back to `/input`) and writes `<id>.out`
-to `MAKEFUN_OUTPUT_DIR` (falling back to `/output`).
+- `CC VALID` — passes format, length (15–34), and ISO 13616 mod-97 checks
+- `CC INVALID` — has two leading ASCII letters but fails validation
+- `XX INVALID` — has fewer than two leading ASCII letters after removing spaces and upper-casing ASCII `a-z`
 
-## Implementation notes
+## Implementation
 
-- Node.js 22 standard library only; plain JavaScript, no dependencies.
-- Single pass over the input bytes: no per-line strings, no regular
-  expressions, no `BigInt`.
-- The `mod 97` reduction runs on chunks of up to 13 digits accumulated in a
-  plain JS number (always below 2^53), so `% 97` runs once per chunk.
-- Answers are assembled into one reusable output buffer and written with a
-  single `writeFileSync`.
+- Single pass over raw input bytes using lookup tables for ASCII upper-casing and character classification.
+- Incremental mod-97 reduction over numeric chunks kept within IEEE-754 safe integer range (no `BigInt`).
+- Preallocated, growable output buffer written once at the end.
 
 ## Tests
 
-`node test/run-tests.mjs` checks fixed edge cases (lengths 14/15/34/35, check
-digits 00/01/99, `XX` prefix, non-ASCII letters, punctuation, empty and
-spaces-only lines, lower/mixed case, extra spaces) plus randomized batches
-against an independent reference implementation, and verifies byte-equality
-with the public example outputs.
+```sh
+node test/run-tests.mjs
+node test/bench.mjs
+```
+
+## License
+
+MIT (see `LICENSE`).
